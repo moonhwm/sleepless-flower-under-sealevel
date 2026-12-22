@@ -20,33 +20,61 @@
 5. **捡漏组合 v3（口径交集）**：两版计分口径 TOP6 交集 5 校 = 石河子/广西/西北师/**南理工**/杭电（南理工新晋主力，精英生源 4 所 985+真空 0.789）。
 6. **软科排名动量（v68.78 新接入）**：南昌大学 2024→2025 上升 **33 位**（93→60），叠加门槛坍缩 -100——2027 报考窗口双重信号。
 
-## 仓库结构
+## 仓库结构（2026-12-22 逐目录核对）
 
 ```
-scoring_system/   评分引擎（19 核心模块：面板批判/三模式/坍缩检测/代码级扫描/热度传染/捡漏组合/帕累托/前沿追踪/调剂网络/链级调整/AdamW…）
-tests/            581 项 pytest（全绿门槛；隐私断言经环境变量注入）
-data/             结构化台账：53校面板/59代码扫描/国家线/链级证据/敏感性 + panel_research.db(SQLite) + 软科排名(75校)
-config/           权重配置 v50（含 pv_lithium 独立通道）
-site/             交互式研究站（主站+聚变核查分站+元叙事分站，零构建 vanilla JS，canvas 手写图表，懒渲染，音频内嵌）
-docs/             深度报告 + 交接文档 + 用户画像 + 演讲稿 + 视频策划 + 实战案例 + SQL说明
-CHANGELOG.md      诚实版本账（v68.60 → v68.78）
+scoring_system/   评分引擎 19 个 .py（18 模块 + 门面 __init__.py：面板批判/三模式/坍缩检测/代码级扫描/热度传染/捡漏组合/帕累托/前沿追踪/调剂网络/链级调整/AdamW…）
+data/             7 份结构化台账：53校批判摘要/代码扫描摘要/国家线/花名册/链级证据/链级敏感性/软科排名(75校)
+site/             交互式研究站（主站+聚变核查分站+元叙事分站，零构建 vanilla JS，canvas 手写图表，懒渲染）
+docs/             深度报告 + 交接文档 + 用户画像 + 演讲稿 + 视频策划 + 实战案例 + SQL说明（16 件）
+deliverables/     20261009 批交付件（claims/otl/compressed）
+CHANGELOG.md      诚实版本账（v68.60 → v68.82）
 ```
 
-## 快速开始
+## 仓库现状（部分公开）
+
+本仓是**部分公开快照**：引擎源码与台账摘要已入仓，引擎依赖的原始台账、权重配置与测试套件未随仓发布。下表为实测缺口，均可在仓内复现（`git log --all --name-only` 全历史亦无对应路径）：
+
+| 此前 README 声称 | 实测 | 影响 |
+|---|---|---|
+| `tests/` 581 项 pytest | 仓内无 `tests/`，历史亦无 | 无法复跑，不再声称「581 全绿门槛」 |
+| `config/` 权重配置 v50 | 仓内无 `config/` | `facade._load`、`engine.score_all`、`chain_weight_adjuster.apply_weights` 抛 `FileNotFoundError` |
+| `data/schools.json`（主库） | 缺失 | `rank_all()` / `evaluate_school()` 无法运行 |
+| `data/panel_pdf_ledger.json`（53校底账） | 缺失 | `critique_all()` / `code_level_scan()` 无法重跑；仓内仅留其派生摘要 |
+| `data/panel_research.db`（SQLite） | 缺失 | 结构说明在 `docs/SQL结构化交付说明.md`，库不在 |
+| `scoring_system/continuous_fn.py` | 缺失 | `engine.py` 第 9 行 `from scoring_system.continuous_fn import log_scaled, cscaled` 直接 ImportError，引擎不可用 |
+| `tools/`（`bailian_three_model_probe.py` 等 3 件） | 缺失 | 见 `SYNC_MANIFEST_20261011.md` 第一节清单 |
+
+**未补齐的理由**：上列件在本仓 git 全历史中均无痕迹（本仓为单提交快照），无任何可复算来源；测试基线、权重与原始台账属方法论核心，凭空重建等于伪造，故不补，改列入下方待确认项。
+
+## 待仓主确认
+
+1. **`tests/` 与 581 项基线**：是否补入？若要恢复可复现的「全绿门槛」，需 `tests/`、`config/`、`data/schools.json`、`data/panel_pdf_ledger.json` 四件齐备，缺一不可跑。
+2. **`continuous_fn.py`**：`log_scaled` / `cscaled` 的标度口径直接决定全库分数与排名。请提供原件；或授权按 `engine.py` 的调用面重写，并附口径说明与新旧分差对照。
+3. **`panel_research.db`**：按 `docs/SQL结构化交付说明.md` 从 `data/*.json` 重建，还是补入原库？
+4. **`tools/` 三件**（`bailian_three_model_probe.py`／`persona_to_3d.py`／`world_emergence.py`）：`SYNC_MANIFEST_20261011.md` 声称已同步，实物未入仓 —— 补入实物，还是修正该清单？
+
+## 快速开始（按现有入仓件可跑）
 
 ```bash
-pip install pytest pdfplumber numpy scipy
-python3 -m pytest tests/test_engine.py -q        # 581 项
-python3 -c "from scoring_system import critique_all; print(critique_all(save=False)['校数'])"
+# 1. 门面导入（不依赖缺失件，仅注册可用符号）
+python3 -c "import scoring_system as s; print(s.__version__)"
+
+# 2. 链级权重建议（只读 data/pv_lithium_chain.json，仓内已有）
+python3 -c "from scoring_system import chain_suggest_weights; print(chain_suggest_weights())"
+
+# 3. 交互式研究站（零构建静态站）
 cd site && python3 -m http.server 8000            # http://localhost:8000
 ```
+
+依赖 `data/schools.json` / `data/panel_pdf_ledger.json` / `config/weights_v50.json` 的入口（`rank_all`、`critique_all`、`apply_weights`）在缺件状态下会抛 `FileNotFoundError`，恢复路径见上节。
 
 ## 交付清单（本仓库全部产物）
 
 | 类别 | 内容 |
 |---|---|
-| 引擎代码 | `scoring_system/` 19 核心模块（panel_critique/panel_extract/contrarian_portfolio/heat_crawler/gillespie/crowd_dynamics/social_heat×2/pareto_front/frontier_tracker/transfer_network/chain_weight_adjuster/nn_deep(AdamW)/engine/models/facade/grasp_rating/rank_report…） |
-| 数据台账 | `data/`（53校批判/59代码扫描/链级证据/敏感性/国家线/花名册/软科排名75校）+ `panel_research.db` |
+| 引擎代码 | `scoring_system/` 19 个 .py（panel_critique/panel_extract/contrarian_portfolio/heat_crawler/gillespie/crowd_dynamics/social_heat×2/pareto_front/frontier_tracker/transfer_network/chain_weight_adjuster/nn_deep(AdamW)/engine/models/facade/grasp_rating/rank_report…）；`continuous_fn.py` 未入仓，见「仓库现状」 |
+| 数据台账 | `data/` 7 份摘要台账（53校批判/59代码扫描/链级证据/敏感性/国家线/花名册/软科排名75校）；原始底账与 `panel_research.db` 未入仓 |
 | 交互网站 | `site/`（主站十章 + fusion.html 聚变核查[含新兴公司图谱+三核查维度] + narrative.html 元叙事，音频内嵌，canvas 手写图表） |
 | 文档 | `docs/`（53校重扫/方向级扫描/光电三链/交接文档/Luna范式画像/演讲稿/B站视频策划/浙工大实战案例/稳健捡漏v3/软科排名接入/SQL说明） |
 | 多媒体 | 封面意象图 + 根系意象图 + 演讲开场音频（TED 独白）+ 海浪环境音（托管于公开链接） |
@@ -64,7 +92,7 @@ cd site && python3 -m http.server 8000            # http://localhost:8000
 
 ## 隐私口径
 
-- 身份证号、准考证号、成绩单编号、详细门牌、家庭成员姓名：**不落库，也不在仓库中**；隐私测试的姓名清单经环境变量 `FAMILY_NAMES_CSV` 或 `tests/private_names.json`（已 gitignore）注入，开源仓库零字面量。
+- 身份证号、准考证号、成绩单编号、详细门牌、家庭成员姓名：**不落库，也不在仓库中**；隐私断言的姓名清单经环境变量 `FAMILY_NAMES_CSV` 注入，开源仓库零字面量（`tests/` 未随本仓公开，故 `tests/private_names.json` 的 gitignore 规则仅为历史约定）。
 - 名单数据只存考生编号 + 分数统计量，不落姓名；套磁信模块（含真实联系方式）已从公开仓库移除。
 - 用户已去标识化为"用户K"；考分统计量保留（无姓名不可识别）。
 

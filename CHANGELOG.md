@@ -68,3 +68,21 @@ rank_ruanke_phy补全38→75校（2025软科物理110校,中科大1/北大2/复�
 - **失败留痕**：研硕网转载页 403 一次；南昌大学官方附件撤下一次——均换通道或如实降级。
 - **回退项**：①北科大模式重判与捡漏重评需源环境完整台账重跑引擎；②北科大校线 313 与南昌 278 待官方原文升 A；③v68.80 接手体检草案（doctor 自检模块）未推送且随沙箱迁移散失，如需另行重做；④源环境（幻16/守藏席侧）台账若仍挂 0/74 警示需同步级联修正。
 - **推送留痕**：首轮 push_files 漏传本文件，次轮补推（commit 分离），自报 bad=0 口径如实登记。
+
+## v68.82 (2026-12-22) — README 与实仓对齐（部分公开口径登记）
+
+> 执行席：K3 开发席（团队仓库维护轮）；授权：机主「补全已确认缺漏 / 无法确认的改文档或列待确认」。
+
+- **改了什么**：仅改 `README.md` 与 `VERSION`，代码与台账零改动。
+  - 「仓库结构」改为逐目录实测口径：`scoring_system/` 19 个 .py、`data/` 7 份摘要台账、`docs/` 18 件，删除 `tests/`、`config/`、`panel_research.db` 三个不存在的条目。
+  - 新增「仓库现状（部分公开）」节：逐条列出 `tests/`（581 项）、`config/weights_v50.json`、`data/schools.json`、`data/panel_pdf_ledger.json`、`data/panel_research.db`、`scoring_system/continuous_fn.py`、`tools/` 三件的缺失与影响。
+  - 「快速开始」改为按现有入仓件可跑的三条命令（门面导入、链级权重建议、静态站），并标注依赖缺失件入口的报错形态。
+  - 「交付清单」「隐私口径」同步改为实测口径。
+- **为什么**：原 README 声称的 `tests/`（581 项 pytest 全绿门槛）、`config/`、`panel_research.db`、`continuous_fn.py` 在仓内与 git 全历史中均不存在（本仓为单提交快照，`git log --all --name-only` 无对应路径），README 的复现指引无法执行；`engine.py` 第 9 行 import `continuous_fn` 直接 ImportError。测试基线、权重与原始底账不得凭空重建，故只改文档。
+- **遗留**：
+  1. `tests/`、`config/`、`data/schools.json`、`data/panel_pdf_ledger.json` 未入仓 —— 补齐需仓主提供原件，四件齐备方可复跑。
+  2. `scoring_system/continuous_fn.py`（`log_scaled`/`cscaled`）缺失，`engine.py` 不可用 —— 重写会改变全库分数与排名，待仓主提供原件或授权附口径重写。
+  3. `panel_research.db`：按 `docs/SQL结构化交付说明.md` 重建 或 补原库，待仓主裁。
+  4. `SYNC_MANIFEST_20261011.md` 声称已同步的 `tools/` 三件实物未入仓 —— 补件或修清单，待仓主裁。
+  5. `site/index.html` 仍带「581 passed」历史口径（2026-08-28 报告原文，属站点内容非文档索引），未改；如需撤回须连同站点文案一并处理。
+  6. `scoring_system.__version__` 仍为 `68.78`（与 `VERSION` 文件 `v68.82` 不联动，历史既有现象，本轮只登记不擅改代码）。
