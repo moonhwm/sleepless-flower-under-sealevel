@@ -105,3 +105,24 @@ rank_ruanke_phy补全38→75校（2025软科物理110校,中科大1/北大2/复�
   1. 标度压缩形状无原件可校；仓主若提供原件，应替换本文件并重跑新旧分差对照。
   2. `data/schools.json` + `config/weights_v50.json` 仍缺，真实排名与「深大 28.26 / 南昌 24.63」等历史分数无法复算。
   3. `scoring_system.__version__` 仍为 `68.78`（历史既有：代码常量不随 VERSION 联动，本轮仍不擅改）。
+
+## v68.84 (2026-12-22) — 缺失四件穷尽检索 + 可执行恢复方案（无任何推测数据入仓）
+
+> 执行席：K3 开发席（团队仓库维护轮）；授权：机主「先在 5 个仓库与 /home/trae 全量搜索四件及其引用/备份/历史版本；找不到就出可执行恢复方案，不凭空生成 53 校数据或 581 项测试，不提交推测数据」。
+
+- **检索范围与结论**：`tests/`、`config/`、`data/schools.json`、`data/panel_pdf_ledger.json` 在本环境**零命中**。
+  - Git：`git fetch --unshallow` 后共 50 个提交，`--diff-filter=D` 与 `rev-list --objects --all` 均无这四件路径；主线为 ae6a91d(v68.81)→7cb296e(v68.82)→0b954b2(平台快照)→6587f90(v68.83)。
+  - 5 仓文件系统：按文件名/目录检索零命中；命中的 `tests/` 目录属百炼适配器与 livability 技能，异构。
+  - `/home/trae`：仅 `.gitconfig`；`/mnt` 为空（`panel_extract.TEMP=/mnt/agents/temp` 的原 PDF 目录不存在）。
+  - 归档：11 个 zip 为 persona/技能包，7 份 `.ucb` 为文本交付件，均无数据。
+  - 线索：`qoder-skills-hub/.../cron-task-forge/references/card_template.md:21` 指向原件在原 K3 沙箱 `<输出区>/评分系统_优化版/data/`；镜像仓 `p0.part:174` 另写「120 schools.json」，与 113 口径冲突。
+  - 已排除的替代源：`grad-path-scorer` 的 43 校 benchmark（异构字段、自注估算占位）、`site/data.js`（仅汇总图表数据）、`panel_critique/panel_code_scan/panel_only_roster`（仅摘要）。
+- **可恢复性判定**：
+  - `config/weights_v50.json`：仅 `semi=8.0`、`photo=3.0`、`pv=1.5`、`lithium=2.0`、`max_raw=auto` 有据；其余 10+ 键无值，且无法用「深大 28.26/南昌 24.63」反解（未知量远多于方程）→ 必须原件。
+  - `data/schools.json`：字段契约可完整写出（models 必填 11 维 + engine 13 字段 + dual_cert/local_mis/fallback/comfort/eng_cluster + grasp 的 score_must/notes + nn 的 admit_panel_2*/tuimian_ratio），但真实值仅深大 semi/photo、南昌 photo、5 校 pv/lithium，覆盖率 <2% → 必须原件。
+  - `data/panel_pdf_ledger.json`：结构由 `panel_extract.extract_all()` 写死（校→年份数据→sub_codes），仓内摘要只覆盖 4 校方向分裂/8 条坍缩/53 校模式，缺逐年数值 95% → 原件 JSON 或 53 份 PDF 二选一。
+  - `tests/`：全无源码，仅剩 `test_v68_39`、`test_engine.py` 两个名字与 570/581 两个互斥计数 → 必须原件；新写测试不冒充基线。
+- **新增 `docs/恢复方案_缺失四件_v68.84.md`**：检索复现命令、逐件判定、字段契约、阶段 0-3 落位与验收脚本、5 条回归锚点（深大 28.26/南昌 24.63/东华 8.98/南昌 -100/pv·lithium 1.5·2.0）、需仓主提供的 6 项清单（含格式与验收标准）、明确不做清单。
+- **为何四件齐备仍不能全绿**（方案第五节）：门面引用 37 模块仅存 15，缺 22 个（lock_plan/nn_ensemble/textbook_family 等）；API 断链 3 处（`rank_report` 调 `grasp_rating.rating_all` 与 `engine.load_schools`，`pareto_front` 三参调 `rate`）；`numpy/pdfplumber/pydantic/pytest` 均未安装；且 `facade` 读 `weights_v50.json` 而 `chain_weight_adjuster` 读 `weights.json`。
+- **改动范围**：新增 1 份方案文档 + README 索引（docs 16→17 件、待确认节加方案指针、版本账区间）+ 本条目 + `VERSION`。**代码与数据零改动，未生成任何数据或测试。**
+- **遗留**：四件仍缺；排名与 581 基线不可复现；需仓主按第六节清单提供原件（或授权把测试门槛改为「仅覆盖现存 15 模块」）。
