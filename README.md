@@ -23,12 +23,12 @@
 ## 仓库结构（2026-12-22 逐目录核对）
 
 ```
-scoring_system/   评分引擎 19 个 .py（18 模块 + 门面 __init__.py：面板批判/三模式/坍缩检测/代码级扫描/热度传染/捡漏组合/帕累托/前沿追踪/调剂网络/链级调整/AdamW…）
+scoring_system/   评分引擎 20 个 .py（19 模块 + 门面 __init__.py：引擎核心/连续标度(重建)/面板批判/三模式/坍缩检测/代码级扫描/热度传染/捡漏组合/帕累托/前沿追踪/调剂网络/链级调整/AdamW…）
 data/             7 份结构化台账：53校批判摘要/代码扫描摘要/国家线/花名册/链级证据/链级敏感性/软科排名(75校)
 site/             交互式研究站（主站+聚变核查分站+元叙事分站，零构建 vanilla JS，canvas 手写图表，懒渲染）
 docs/             深度报告 + 交接文档 + 用户画像 + 演讲稿 + 视频策划 + 实战案例 + SQL说明（16 件）
 deliverables/     20261009 批交付件（claims/otl/compressed）
-CHANGELOG.md      诚实版本账（v68.60 → v68.82）
+CHANGELOG.md      诚实版本账（v68.60 → v68.83）
 ```
 
 ## 仓库现状（部分公开）
@@ -42,17 +42,18 @@ CHANGELOG.md      诚实版本账（v68.60 → v68.82）
 | `data/schools.json`（主库） | 缺失 | `rank_all()` / `evaluate_school()` 无法运行 |
 | `data/panel_pdf_ledger.json`（53校底账） | 缺失 | `critique_all()` / `code_level_scan()` 无法重跑；仓内仅留其派生摘要 |
 | `data/panel_research.db`（SQLite） | 缺失 | 结构说明在 `docs/SQL结构化交付说明.md`，库不在 |
-| `scoring_system/continuous_fn.py` | 缺失 | `engine.py` 第 9 行 `from scoring_system.continuous_fn import log_scaled, cscaled` 直接 ImportError，引擎不可用 |
+| `scoring_system/continuous_fn.py` | 原件缺失 → **v68.83 已按调用面重建（非原件）** | 导入已恢复，`engine` 可 import、可跑；标度形状为推定，见模块头部「重建依据/假设」 |
 | `tools/`（`bailian_three_model_probe.py` 等 3 件） | 缺失 | 见 `SYNC_MANIFEST_20261011.md` 第一节清单 |
 
-**未补齐的理由**：上列件在本仓 git 全历史中均无痕迹（本仓为单提交快照），无任何可复算来源；测试基线、权重与原始台账属方法论核心，凭空重建等于伪造，故不补，改列入下方待确认项。
+**未补齐的理由**：上列件在本仓 git 全历史中均无痕迹（本仓为单提交快照），无任何可复算来源；测试基线、权重与原始台账属方法论核心，凭空重建等于伪造，故不补，改列入下方待确认项。唯一的例外是 `continuous_fn.py`——它的调用面被 `engine.py` 完整确定（两个函数、两种调用签名、端点语义），可按最小兼容口径重建，但**分数形状仍属推定**，不宣称与原环境一致。
 
 ## 待仓主确认
 
 1. **`tests/` 与 581 项基线**：是否补入？若要恢复可复现的「全绿门槛」，需 `tests/`、`config/`、`data/schools.json`、`data/panel_pdf_ledger.json` 四件齐备，缺一不可跑。
-2. **`continuous_fn.py`**：`log_scaled` / `cscaled` 的标度口径直接决定全库分数与排名。请提供原件；或授权按 `engine.py` 的调用面重写，并附口径说明与新旧分差对照。
-3. **`panel_research.db`**：按 `docs/SQL结构化交付说明.md` 从 `data/*.json` 重建，还是补入原库？
-4. **`tools/` 三件**（`bailian_three_model_probe.py`／`persona_to_3d.py`／`world_emergence.py`）：`SYNC_MANIFEST_20261011.md` 声称已同步，实物未入仓 —— 补入实物，还是修正该清单？
+2. **`continuous_fn.py`（v68.83 已重建，待原件校验）**：`log_scaled` / `cscaled` 原件全历史与全盘检索均无。现版本按 `engine.py` 调用面重写：`log_scaled(raw,max,target)=target·ln(1+raw)/ln(1+max)`，`cscaled` 支持 `log/linear/sqrt/pow/sigmoid`，未知名字回退 log 并记入 `UNKNOWN_FNS`。端点语义（0→0、max→target）由 `calibrate_max_raw()` 注释与交接文档第三节确定，但**压缩形状是推定**；如仓主持有原件，请替换本文件并重跑新旧分差对照。
+3. **`rank_all()` 缺 `data/schools.json` + `config/weights_v50.json`**：引擎本身已可跑（`engine.score_all(schools, cfg)` 可传自定义数据），但仓内无真实主库与权重，无法产出与 v68.78 可比的真实排名。
+4. **`panel_research.db`**：按 `docs/SQL结构化交付说明.md` 从 `data/*.json` 重建，还是补入原库？
+5. **`tools/` 三件**（`bailian_three_model_probe.py`／`persona_to_3d.py`／`world_emergence.py`）：`SYNC_MANIFEST_20261011.md` 声称已同步，实物未入仓 —— 补入实物，还是修正该清单？
 
 ## 快速开始（按现有入仓件可跑）
 
@@ -60,10 +61,13 @@ CHANGELOG.md      诚实版本账（v68.60 → v68.82）
 # 1. 门面导入（不依赖缺失件，仅注册可用符号）
 python3 -c "import scoring_system as s; print(s.__version__)"
 
-# 2. 链级权重建议（只读 data/pv_lithium_chain.json，仓内已有）
+# 2. 引擎导入（v68.83 起不再 ImportError；仍需自备 schools/cfg 才能算真实分）
+python3 -c "from scoring_system.engine import score_all; print('engine import OK')"
+
+# 3. 链级权重建议（只读 data/pv_lithium_chain.json，仓内已有）
 python3 -c "from scoring_system import chain_suggest_weights; print(chain_suggest_weights())"
 
-# 3. 交互式研究站（零构建静态站）
+# 4. 交互式研究站（零构建静态站）
 cd site && python3 -m http.server 8000            # http://localhost:8000
 ```
 
@@ -73,7 +77,7 @@ cd site && python3 -m http.server 8000            # http://localhost:8000
 
 | 类别 | 内容 |
 |---|---|
-| 引擎代码 | `scoring_system/` 19 个 .py（panel_critique/panel_extract/contrarian_portfolio/heat_crawler/gillespie/crowd_dynamics/social_heat×2/pareto_front/frontier_tracker/transfer_network/chain_weight_adjuster/nn_deep(AdamW)/engine/models/facade/grasp_rating/rank_report…）；`continuous_fn.py` 未入仓，见「仓库现状」 |
+| 引擎代码 | `scoring_system/` 20 个 .py（engine/continuous_fn(重建)/panel_critique/panel_extract/contrarian_portfolio/heat_crawler/gillespie/crowd_dynamics/social_heat×2/pareto_front/frontier_tracker/transfer_network/chain_weight_adjuster/nn_deep(AdamW)/models/facade/grasp_rating/rank_report…） |
 | 数据台账 | `data/` 7 份摘要台账（53校批判/59代码扫描/链级证据/敏感性/国家线/花名册/软科排名75校）；原始底账与 `panel_research.db` 未入仓 |
 | 交互网站 | `site/`（主站十章 + fusion.html 聚变核查[含新兴公司图谱+三核查维度] + narrative.html 元叙事，音频内嵌，canvas 手写图表） |
 | 文档 | `docs/`（53校重扫/方向级扫描/光电三链/交接文档/Luna范式画像/演讲稿/B站视频策划/浙工大实战案例/稳健捡漏v3/软科排名接入/SQL说明） |

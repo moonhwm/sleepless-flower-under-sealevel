@@ -86,3 +86,22 @@ rank_ruanke_phy补全38→75校（2025软科物理110校,中科大1/北大2/复�
   4. `SYNC_MANIFEST_20261011.md` 声称已同步的 `tools/` 三件实物未入仓 —— 补件或修清单，待仓主裁。
   5. `site/index.html` 仍带「581 passed」历史口径（2026-08-28 报告原文，属站点内容非文档索引），未改；如需撤回须连同站点文案一并处理。
   6. `scoring_system.__version__` 仍为 `68.78`（与 `VERSION` 文件 `v68.82` 不联动，历史既有现象，本轮只登记不擅改代码）。
+
+## v68.83 (2026-12-22) — 重建 `continuous_fn.py`（原件不可得，按调用面最小兼容重写）
+
+> 执行席：K3 开发席（团队仓库维护轮）；授权：机主「先修 continuous_fn.py……找到原件直接恢复，只能重写则按调用点实现最小兼容版本并注明重建依据/假设」。
+
+- **先证「无法忠实还原」**：`engine.py` 第 9 行是仓内唯一导入点，`compute()` 内 `sc()` 是唯一调用面（`log_scaled(raw,max,tgt)`、`cscaled(raw,max,tgt,fn,params)`）；`git log --all --name-only` 全历史无该路径，`/workspace`、`/home/trae` 与全盘 `find` 均无 `continuous_fn*` 副本，`.mimosa` 基线仅存 `engine.py` 快照，`deliverables/*.ucb` 不含源码。**结论：原件不存在于可得材料中，只能重写。**
+- **改了什么**：新增 `scoring_system/continuous_fn.py`（唯一代码改动，未动 `engine.py` 任何一行，未改权重表、维度构成、守门员逻辑与排名口径）。
+  - `log_scaled`：`target · ln(1+raw)/ln(1+max_raw)`，raw≤0→0，raw≥max→target，越界截断。
+  - `cscaled`：支持 `log/linear/sqrt/pow/sigmoid`；未知函数名回退 log 并记入模块级 `UNKNOWN_FNS`（不抛错，避免缺配置时引擎整体不可用）；`max_raw≤0` 或 `target≤0` 返回 0.0，杜绝除零。
+  - 模块头部逐条写明：重建依据（`engine.py` 调用面 + `calibrate_max_raw()` 注释 + `docs/交接文档_评分系统_v68.69.md` 第三节的 `physics_scale` 口径）、5 条假设、未覆盖范围与风险。
+- **为什么这样定端点**：`calibrate_max_raw()` 注释「以数据实际最大值做标定，保证满分在数据上可达」与交接文档 `physics_scale = physics_target / sum(w)` 共同锁死 0→0、max→target、满分不随 max_raw 变化；压缩形状（自然对数 + log1p）无任何仓内线索，属推定。
+- **验证**：`import scoring_system` OK（`__version__`=68.78）；`from scoring_system.engine import ...` 由 ImportError 变为 OK；合成数据 + 合成 cfg 的 30 项冒烟断言全过（端点、单调、截断、除零、未知函数回退、`score_all` 排名连续/降序/守门员罚分/独立 pv-lithium 通道）；`rank_all()` 仍按既有缺口抛 `FileNotFoundError`（缺 `data/schools.json`）。
+- **排名影响**：修复前引擎**不可导入**，无任何可对照输出；修复后排名逻辑与权重零改动，但**无法产出与 v68.78 可比的真实分数**——真实主库与权重（`data/schools.json`、`config/weights_v50.json`）未入仓。因此本条目**不声称**「排名不变」或「分数已复原」；若原件用 log10/分段/分位标定，同权重下分数与维度间压缩比会不同。
+- **文档**：README「仓库结构」19→20 个 .py；缺口表 `continuous_fn.py` 行改为「已重建（非原件）」；「未补齐的理由」补例外说明；「待仓主确认」第 2 项改为待原件校验、新增第 3 项主库/权重缺失；快速开始加 engine 导入自检；交付清单同步。`VERSION` → v68.83。
+- **清理**：删除上轮遗留在仓根的推送补丁 `push_7cb296e.patch`（本席自制临时产物，非仓库内容；其中 README/CHANGELOG 改动已全部落在正文）。
+- **遗留**：
+  1. 标度压缩形状无原件可校；仓主若提供原件，应替换本文件并重跑新旧分差对照。
+  2. `data/schools.json` + `config/weights_v50.json` 仍缺，真实排名与「深大 28.26 / 南昌 24.63」等历史分数无法复算。
+  3. `scoring_system.__version__` 仍为 `68.78`（历史既有：代码常量不随 VERSION 联动，本轮仍不擅改）。
